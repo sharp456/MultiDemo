@@ -18,6 +18,30 @@ else()
     message(WARNING "Protobuf not found, ProtobufDemo will be skipped")
 endif()
 
+# 查找libevent库 - 使用更兼容的方式
+find_library(LIBEVENT_CORE_LIB event_core HINTS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu)
+find_library(LIBEVENT_EXTRA_LIB event_extra HINTS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu)
+find_library(LIBEVENT_LIB event HINTS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu)
+find_path(LIBEVENT_INCLUDE_DIR event2/event.h HINTS /usr/include /usr/local/include)
+
+# 设置libevent相关变量
+if(LIBEVENT_CORE_LIB AND LIBEVENT_EXTRA_LIB AND LIBEVENT_INCLUDE_DIR)
+    set(LIBEVENT_FOUND TRUE)
+    set(LIBEVENT_LIBRARIES ${LIBEVENT_CORE_LIB} ${LIBEVENT_EXTRA_LIB})
+    set(LIBEVENT_INCLUDE_DIRS ${LIBEVENT_INCLUDE_DIR})
+    message(STATUS "Libevent found: ${LIBEVENT_LIBRARIES}")
+    message(STATUS "Libevent include dir: ${LIBEVENT_INCLUDE_DIRS}")
+elseif(LIBEVENT_LIB AND LIBEVENT_INCLUDE_DIR)
+    set(LIBEVENT_FOUND TRUE)
+    set(LIBEVENT_LIBRARIES ${LIBEVENT_LIB})
+    set(LIBEVENT_INCLUDE_DIRS ${LIBEVENT_INCLUDE_DIR})
+    message(STATUS "Libevent found (single lib): ${LIBEVENT_LIBRARIES}")
+    message(STATUS "Libevent include dir: ${LIBEVENT_INCLUDE_DIRS}")
+else()
+    set(LIBEVENT_FOUND FALSE)
+    message(WARNING "Libevent not found, LibeventDemo will be skipped")
+endif()
+
 # 扫描所有子目录下的 main.cpp
 file(GLOB_RECURSE DEMO_MAIN_FILES
         RELATIVE ${CMAKE_SOURCE_DIR}
@@ -104,7 +128,85 @@ foreach(MAIN_FILE ${DEMO_MAIN_FILES})
         else()
             message(WARNING "Skipping ProtobufDemo - Protobuf not found")
         endif()
+    # 特殊处理 LibeventDemo
+    elseif(${DEMO_DIR} STREQUAL "LibeventDemo")
+        if(LIBEVENT_FOUND)
+            add_executable(${TARGET_NAME} ${MAIN_FILE})
+            # 链接libevent库
+            target_link_libraries(${TARGET_NAME} ${LIBEVENT_LIBRARIES})
+            target_include_directories(${TARGET_NAME} PRIVATE ${LIBEVENT_INCLUDE_DIRS})
+            message(STATUS "LibeventDemo configured successfully")
+        else()
+            message(WARNING "Skipping LibeventDemo - Libevent not found")
+        endif()
     else()
         add_executable(${TARGET_NAME} ${MAIN_FILE})
     endif()
 endforeach()
+
+# 手动添加其他目标（避免重复）
+# ActorDemo
+if(NOT TARGET ActorDemo_Actor)
+    add_executable(ActorDemo_Actor ActorDemo/Actor.cpp)
+endif()
+
+# ConsistentHash
+if(NOT TARGET ConsistentHash_main)
+    add_executable(ConsistentHash_main ConsistentHash/main.cpp)
+endif()
+
+# DAGscheduler
+if(NOT TARGET DAGscheduler_dag_scheduler)
+    add_executable(DAGscheduler_dag_scheduler DAGscheduler/dag_scheduler.cpp)
+endif()
+
+# EpollDemo
+if(NOT TARGET EpollDemo_epoll)
+    add_executable(EpollDemo_epoll EpollDemo/epoll.cpp)
+endif()
+
+# httpDemo
+if(NOT TARGET httpDemo_demo_server)
+    add_executable(httpDemo_demo_server httpDemo/demo_server.cpp)
+endif()
+if(NOT TARGET httpDemo_demo_client)
+    add_executable(httpDemo_demo_client httpDemo/demo_client.cpp)
+endif()
+
+# LockFreeQueue
+if(NOT TARGET LockFreeQueue_LockFreeQueue)
+    if(EXISTS ${CMAKE_SOURCE_DIR}/LockFreeQueue/LockFreeQueue.cpp)
+        add_executable(LockFreeQueue_LockFreeQueue LockFreeQueue/LockFreeQueue.cpp)
+    endif()
+endif()
+if(NOT TARGET LockFreeQueue_MPMCLockFreeQueue)
+    add_executable(LockFreeQueue_MPMCLockFreeQueue LockFreeQueue/MPMCLockFreeQueue.cpp)
+endif()
+if(NOT TARGET LockFreeQueue_SPSCLockFreeQueue)
+    add_executable(LockFreeQueue_SPSCLockFreeQueue LockFreeQueue/SPSCLockFreeQueue.cpp)
+endif()
+
+# SharePtrDemo
+if(NOT TARGET SharePtrDemo_shared_ptr)
+    add_executable(SharePtrDemo_shared_ptr SharePtrDemo/shared_ptr.cpp)
+endif()
+
+# ThreadPoolDemo
+if(NOT TARGET ThreadPoolDemo_main)
+    add_executable(ThreadPoolDemo_main ThreadPoolDemo/main.cpp)
+endif()
+
+# TokenBucketDemo
+if(NOT TARGET TokenBucketDemo_TokenBucket)
+    add_executable(TokenBucketDemo_TokenBucket TokenBucketDemo/TokenBucket.cpp)
+endif()
+
+# TopologicalSort
+if(NOT TARGET TopologicalSort_topo_demo)
+    add_executable(TopologicalSort_topo_demo TopologicalSort/topo_demo.cpp)
+endif()
+
+# vectorDemo
+if(NOT TARGET vectorDemo_vector_demo)
+    add_executable(vectorDemo_vector_demo vectorDemo/vector_demo.cpp)
+endif()
