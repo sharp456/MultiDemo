@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 # 查找 protobuf - 使用更现代的方式
 find_package(Protobuf CONFIG QUIET)
 if(NOT Protobuf_FOUND)
-    find_package(Protobuf REQUIRED)
+    find_package(Protobuf QUIET)
 endif()
 
 # 显示 protobuf 信息
@@ -209,4 +209,12 @@ endif()
 # vectorDemo
 if(NOT TARGET vectorDemo_vector_demo)
     add_executable(vectorDemo_vector_demo vectorDemo/vector_demo.cpp)
+endif()
+
+# socketDemo
+if(NOT TARGET socketDemo_server)
+    add_executable(socketDemo_server socketDemo/server.cpp)
+endif()
+if(NOT TARGET socketDemo_client)
+    add_executable(socketDemo_client socketDemo/client.cpp)
 endif()
